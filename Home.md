@@ -261,13 +261,14 @@ Client to server & server to client
 
 Wireshark Traffic
 
+![image](https://github.com/RagulKrishnan21/SOCKET_PROGRAMMING/assets/140303514/5e1005f9-3fec-4c75-98bf-d397b4e12ef9)
 
 
 
 ***
 
 
-_**RSA two way communication between 2 clients **_
+**RSA two way communication between 2 clients**
 
 Server.py
 
@@ -278,8 +279,6 @@ import rsa
 # generating the public key and the private key
 public_key, private_key = rsa.newkeys(1024)
 with open("public.pem", "wb") as f:
-Santosh Kumar P
-CB.SC.P2CYS23002
  f.write(public_key.save_pkcs1("PEM"))
 with open("private.pem", "wb") as f:
  f.write(private_key.save_pkcs1("PEM"))
@@ -328,3 +327,54 @@ while True:
  client_thread.start()
 
 ```
+Client.py
+
+```
+import socket
+import threading
+import rsa
+# Define the server host and port
+HOST = '192.168.219.133' # Change this to the server's address
+PORT = 12345
+def receive_messages(client_socket):
+ while True:
+ try:
+ message = client_socket.recv(1024)
+ with open("private.pem", "rb") as f:
+ private_key = rsa.PrivateKey.load_pkcs1(f.read())
+ plain_text = rsa.decrypt(message, private_key)
+ if plain_text =='exit':
+ break
+ print("\n")
+ print(f"Received: {plain_text.decode()}")
+ except ConnectionResetError:
+ print("Disconnected from the server.")
+ break
+# Create a socket for the client
+client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+# Connect to the server
+client_socket.connect((HOST, PORT))
+# Start a thread to receive and display messages
+receive_thread = threading.Thread(target=receive_messages, 
+args=(client_socket,))
+receive_thread.start()
+# Send messages to the server
+while True:
+ with open("public.pem", "rb") as f:
+ public_key = rsa.PublicKey.load_pkcs1(f.read())
+ message = input("Enter the message to send : ")
+ msg = message
+ if message == 'exit':
+ break
+ else:
+ message = rsa.encrypt(message.encode(),public_key)
+ client_socket.send(message)
+
+```
+
+![image](https://github.com/RagulKrishnan21/SOCKET_PROGRAMMING/assets/140303514/504ecbb7-6f60-43dc-abd2-3ecae3e2e51a)
+
+Wireshark Traffic 
+
+![image](https://github.com/RagulKrishnan21/SOCKET_PROGRAMMING/assets/140303514/538c1446-af58-4946-9172-155ad3c44ae3)
+
