@@ -254,7 +254,77 @@ client_socket.close()
 
 ```
 
+Client to server & server to client
+
+![image](https://github.com/RagulKrishnan21/SOCKET_PROGRAMMING/assets/140303514/9f07accb-6e0d-4845-b3b8-619010d54703)
+
+
+Wireshark Traffic
 
 
 
 
+***
+
+
+_**RSA two way communication between 2 clients **_
+
+Server.py
+
+```
+import socket
+import threading
+import rsa
+# generating the public key and the private key
+public_key, private_key = rsa.newkeys(1024)
+with open("public.pem", "wb") as f:
+Santosh Kumar P
+CB.SC.P2CYS23002
+ f.write(public_key.save_pkcs1("PEM"))
+with open("private.pem", "wb") as f:
+ f.write(private_key.save_pkcs1("PEM"))
+# Define the server host and port
+HOST = '0.0.0.0' # Use '0.0.0.0' to accept connections from any IP address
+PORT = 12345
+# Create a socket
+server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+# Bind the socket to the host and port
+server_socket.bind((HOST, PORT))
+# Listen for incoming connections
+server_socket.listen(2) # Allow up to 2 clients to connect
+# List to hold client connections
+client_connections = []
+def handle_client(client_socket):
+ while True:
+ try:
+ message = client_socket.recv(1024)
+ with open("private.pem", "rb") as f:
+ private_key = rsa.PrivateKey.load_pkcs1(f.read())
+ plain_text = rsa.decrypt(message, private_key)
+ plain_text = plain_text.decode('utf-8')
+ if plain_text=='exit':
+ break
+ if not message:
+ break
+ # Broadcast the message to all connected clients
+ for connection in client_connections:
+ if connection != client_socket:
+ with open("public.pem", "rb") as f:
+ public_key = rsa.PublicKey.load_pkcs1(f.read())
+ plain_text = rsa.encrypt(plain_text.encode(),public_key)
+ connection.send(plain_text)
+ except ConnectionResetError:
+ break
+ # Remove the disconnected client from the list
+ client_connections.remove(client_socket)
+ client_socket.close()
+while True:
+ print("Server is listening for incoming connections...")
+ client_socket, client_address = server_socket.accept()
+ print(f"Accepted connection from {client_address}")
+ client_connections.append(client_socket)
+ # Create a new thread to handle the client
+ client_thread = threading.Thread(target=handle_client, args=(client_socket,))
+ client_thread.start()
+
+```
