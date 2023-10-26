@@ -191,6 +191,69 @@ In this above image the client sends a response message to Server as " Hello "
 
 ***
 
+The Client machines (Client-1 or client 2) and Admin machines are installed in different VMsor same. All the machines are interconnected
+through a network switch with different IP addresses. The admin runs a program that generates 2048-bit RSA public and private keys for a Client that wants to communicate. Admin generates 2048-bit RSA public and private keys for Client-1 and Client-2. The private keys are distributed to client machines, and public keys are stored in a structure in the admin machine. When Client-1 wants to send a message to Client-2, it encrypts the messages with the public key of Client-2. Client-2 decrypts the message with its private key. A similar communication pattern from Client-2 to Client-1 needs to be maintained.
+
+Server.py 
+
+```
+import socket
+import rsa
+# Load public and private keys from files
+with open("public.pem", "rb") as f:
+ public_key = rsa.PublicKey.load_pkcs1(f.read())
+with open("private.pem", "rb") as f:
+ private_key = rsa.PrivateKey.load_pkcs1(f.read())
+server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server_address = ('localhost', 54321)
+server_socket.bind(server_address)
+server_socket.listen(1)
+print("Waiting for a connection...")
+client_socket, client_address = server_socket.accept()
+print(f"Connection from {client_address}")
+while True:
+ # Receiving message from client
+ client_message = client_socket.recv(1024)
+ print(client_message)
+ client_message = rsa.decrypt(client_message, private_key)
+ print("Client:", client_message.decode())
+ # Sending message from server to client
+ server_response = input("Server: ")
+ client_socket.send(rsa.encrypt(server_response.encode(), public_key))
+ if server_response.lower() == 'exit':
+ break
+client_socket.close()
+server_socket.close()
+
+```
+Client.py
+```
+import socket
+import rsa
+client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server_address = ('localhost', 54321)
+client_socket.connect(server_address)
+# Load public and private keys from files
+with open("public.pem", "rb") as f:
+ public_key = rsa.PublicKey.load_pkcs1(f.read())
+with open("private.pem", "rb") as f:
+ private_key = rsa.PrivateKey.load_pkcs1(f.read())
+while True:
+ # Sending message from client to server
+ client_message = input("Client: ")
+ client_socket.send(rsa.encrypt(client_message.encode(), public_key))
+ # Receiving message from server
+ server_response = client_socket.recv(1024)
+ print(server_response)
+ server_response = rsa.decrypt(server_response, private_key)
+ print("Server:", server_response.decode())
+ if client_message.lower() == 'exit':
+ break
+client_socket.close()
+
+
+```
+
 
 
 
